@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\CatatRiwayat;
+use App\Models\Concerns\CekPemakaian;
 use Illuminate\Database\Eloquent\Model;
 
 /** Nomor box arsip, ditulis "tahun.nomor", mis. "2026.1". */
 class BoxArsip extends Model
 {
-    use CatatRiwayat;
+    use CatatRiwayat, CekPemakaian;
 
     protected $table = 'box_arsip';
 
@@ -38,5 +39,12 @@ class BoxArsip extends Model
         }
 
         return ['tahun' => (int) $m[1], 'nomor' => (int) $m[2]];
+    }
+
+    protected function pemakaian(): array
+    {
+        return [
+            'permohonan' => fn () => Permohonan::withTrashed()->where('box_arsip_id', $this->id),
+        ];
     }
 }

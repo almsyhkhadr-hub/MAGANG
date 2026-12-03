@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\CatatRiwayat;
+use App\Models\Concerns\CekPemakaian;
 use App\Support\Teks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Negara extends Model
 {
-    use CatatRiwayat;
+    use CatatRiwayat, CekPemakaian;
 
     protected $table = 'negara';
 
@@ -31,5 +32,13 @@ class Negara extends Model
     public function pelabuhan(): HasMany
     {
         return $this->hasMany(Pelabuhan::class);
+    }
+
+    protected function pemakaian(): array
+    {
+        return [
+            'permohonan' => fn () => Permohonan::withTrashed()->where('negara_id', $this->id),
+            'master pelabuhan' => fn () => $this->pelabuhan(),
+        ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\CatatRiwayat;
+use App\Models\Concerns\CekPemakaian;
 use App\Support\Teks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Pelabuhan extends Model
 {
-    use CatatRiwayat;
+    use CatatRiwayat, CekPemakaian;
 
     protected $table = 'pelabuhan';
 
@@ -67,5 +68,12 @@ class Pelabuhan extends Model
     public function negara(): BelongsTo
     {
         return $this->belongsTo(Negara::class);
+    }
+
+    protected function pemakaian(): array
+    {
+        return [
+            'permohonan' => fn () => Permohonan::withTrashed()->where('pelabuhan_id', $this->id),
+        ];
     }
 }

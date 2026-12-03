@@ -19,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class PelabuhanResource extends Resource
@@ -42,32 +43,40 @@ class PelabuhanResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('label')
-                ->label('Pelabuhan')
-                ->placeholder('USSAV-SAVANNAH,US')
-                ->helperText('Format: kode UN/LOCODE 5 karakter, tanda "-", lalu nama. Negara ditentukan otomatis dari 2 huruf pertama kode.')
-                ->required()->maxLength(255)
-                ->regex(Pelabuhan::POLA_LABEL)
-                ->validationMessages(['regex' => 'Format harus KODE-NAMA, mis. USSAV-SAVANNAH,US.'])
-                ->rules([
-                    fn (?Pelabuhan $record): Closure => function (string $attribute, $value, Closure $fail) use ($record): void {
-                        $urai = Pelabuhan::uraiLabel($value);
-                        if ($urai === null) {
-                            return;
-                        }
-                        if (! Negara::query()->where('kode_iso2', substr($urai['kode'], 0, 2))->exists()) {
-                            $fail('Kode negara "'.substr($urai['kode'], 0, 2).'" tidak dikenal.');
-                        }
-                        $ada = Pelabuhan::query()->where('kode', $urai['kode'])
-                            ->when($record, fn ($q) => $q->whereKeyNot($record->getKey()))
-                            ->value('label');
-                        if ($ada !== null) {
-                            $fail("Kode {$urai['kode']} sudah terdaftar sebagai \"{$ada}\".");
-                        }
-                    },
-                ]),
+            self::fieldLabel(),
             Toggle::make('aktif')->default(true),
         ])->columns(1);
+    }
+
+    /** Field label pelabuhan; dipakai juga di tahap Input 2 untuk menambah pelabuhan baru. */
+    public static function fieldLabel(): TextInput
+    {
+        return TextInput::make('label')
+            ->label('Pelabuhan')
+            ->placeholder('USSAV-SAVANNAH,US')
+            ->helperText('Format: kode UN/LOCODE 5 karakter, tanda "-", lalu nama. Negara ditentukan otomatis dari 2 huruf pertama kode.')
+            ->required()->maxLength(255)
+            ->regex(Pelabuhan::POLA_LABEL)
+            ->validationMessages(['regex' => 'Format harus KODE-NAMA, mis. USSAV-SAVANNAH,US.'])
+            ->rules([
+                // $record bisa berupa model lain (mis. permohonan) jika field ini dipakai di form "tambah pelabuhan" milik tahap Input 2.
+                fn (?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($record): void {
+                    $record = $record instanceof Pelabuhan ? $record : null;
+                    $urai = Pelabuhan::uraiLabel($value);
+                    if ($urai === null) {
+                        return;
+                    }
+                    if (! Negara::query()->where('kode_iso2', substr($urai['kode'], 0, 2))->exists()) {
+                        $fail('Kode negara "'.substr($urai['kode'], 0, 2).'" tidak dikenal.');
+                    }
+                    $ada = Pelabuhan::query()->where('kode', $urai['kode'])
+                        ->when($record, fn ($q) => $q->whereKeyNot($record->getKey()))
+                        ->value('label');
+                    if ($ada !== null) {
+                        $fail("Kode {$urai['kode']} sudah terdaftar sebagai \"{$ada}\".");
+                    }
+                },
+            ]);
     }
 
     public static function table(Table $table): Table

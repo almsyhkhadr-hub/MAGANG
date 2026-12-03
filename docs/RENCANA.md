@@ -294,8 +294,9 @@ Legenda: **U** = boleh mengisi/mengubah, **L** = hanya melihat, – = tidak tamp
 Catatan:
 - Kolom "petugas" tiap tahap **tidak bisa diketik**: diisi otomatis dari user yang login (lewat
   `pegawai` yang ditautkan) beserta waktunya.
-- Setelah status **Selesai**, data hanya bisa diubah Admin. Sebelum itu, peran tahap boleh memperbaiki
-  isian tahapnya sendiri (semua perubahan tercatat di riwayat).
+- Setelah status **Selesai**, data inti (Input 1 s.d. PNBP) hanya bisa diubah Admin; penyerahan HC dan
+  arsip tetap bisa diisi perannya (keputusan 12). Sebelum itu, peran tahap boleh memperbaiki isian
+  tahapnya sendiri (semua perubahan tercatat di riwayat).
 - Implementasi: *permission* spatie per tahap (mis. `tahap.verifikasi`) diberikan ke peran; Filament
   *Policy* mengecek permission tersebut.
 
@@ -331,7 +332,8 @@ itu, ditambah ringkasan baca-saja (no aju, UPI, negara) supaya petugas tidak sal
 - **Peringatan** (bisa dilanjutkan dengan centang konfirmasi): volume > `ambang_volume_kg` (500.000),
   atau volume = nilai Rp.
 - Pelabuhan baru: format `KODE5-NAMA`, kode 5 huruf unik.
-- Siap Cetak hanya bisa dipilih jika data Input 2 lengkap; untuk udang USA ❓ (lihat §12).
+- ~~Siap Cetak hanya bisa dipilih jika data Input 2 lengkap~~ → tidak diblokir (keputusan 11, §12). Untuk udang USA, Siap Cetak wajib Cesium OK (keputusan 9a).
+- HC *Sudah Tercetak* hanya bisa dipilih jika status cetak *Siap Cetak* (keputusan 10).
 - Seri UK hanya untuk permohonan ber-negara United Kingdom (GB).
 
 ---
@@ -412,6 +414,14 @@ Tombol ekspor di setiap tabel mengikuti filter yang sedang aktif; file `.xlsx` d
 | 2 | **Tidak ada dokumen cetak khusus** — semua laporan lewat ekspor Excel. |
 | 7 | Master pelabuhan **diimpor dari sheet bulanan** oleh `simbulan:import-master` (satu entri per kode UN/LOCODE). |
 | 9(a) | Udang USA: **Siap Cetak diblokir** sampai cek Cesium-137 berstatus OK. |
+
+### Keputusan Fase 2 (3 Desember 2026, berdasarkan data Sep–Nop: 5.186 permohonan)
+
+| No | Temuan di Excel | Keputusan |
+|---|---|---|
+| 10 | Tahap sering diisi tidak berurutan (noref sebelum Siap Cetak 1.616×, arsip sebelum HC tercetak 240×, ambil HC sebelum tercetak 146×, seri HC sebelum Siap Cetak 159×) | **Longgar**: setelah verifikasi OK, tahap Input 2/3/5, cetak, PNBP, penyerahan, arsip boleh diisi dalam urutan apa pun. Penjaga hanya: HC *Sudah Tercetak* wajib *Siap Cetak* dulu, dan udang USA wajib Cesium OK sebelum *Siap Cetak*. Antrian tetap mengikuti urutan normal. |
+| 11 | Sejak Oktober 649 permohonan *Siap Cetak* (554 sudah tercetak) dengan Input 2 masih kosong (September hanya 7) | Siap Cetak **tidak diblokir** oleh Input 2; permohonan tetap ada di antrian Input 2 sampai lengkap. (Menggantikan aturan di §8.) |
+| 12 | Penyerahan HC & arsip dikerjakan terlepas dari PNBP; PNBP tidak pernah diubah menjadi *Sudah Terbayar* | Setelah *Selesai*, hanya **data inti (Input 1 s.d. PNBP)** yang dikunci untuk Admin. Penyerahan HC dan Arsip tetap bisa diisi/diperbaiki perannya. |
 
 Masih menunggu jawaban (ditanyakan sebelum fase terkait): 8(d) arti kolom H/I sheet LHU (Fase 3),
 detail no. 3 — reset nomor urut Seri UK & nasib nomor draft yang batal (Fase 3), 9(b) rekap

@@ -3,14 +3,16 @@
 namespace App\Models;
 
 use App\Models\Concerns\CatatRiwayat;
+use App\Models\Concerns\CekPemakaian;
 use App\Support\Teks;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pegawai extends Model
 {
-    use CatatRiwayat;
+    use CatatRiwayat, CekPemakaian, HasFactory;
 
     // Laravel menebak nama tabel dalam bahasa Inggris ("pegawais"), jadi ditulis eksplisit.
     protected $table = 'pegawai';
@@ -72,5 +74,15 @@ class Pegawai extends Model
             $this->is_pphc ? 'PPHC' : null,
             $this->is_petugas ? 'Petugas' : null,
         ])->filter()->implode(', ');
+    }
+
+    protected function pemakaian(): array
+    {
+        return [
+            'permohonan' => fn () => Permohonan::withTrashed()->where(fn ($q) => $q
+                ->where('verifikator_id', $this->id)->orWhere('pphc_id', $this->id)->orWhere('penandatangan_coa_id', $this->id)),
+            'petugas scanning' => fn () => Permohonan::withTrashed()->whereHas('petugasScanning', fn ($q) => $q->whereKey($this->id)),
+            'akun pengguna' => fn () => $this->user(),
+        ];
     }
 }

@@ -2,12 +2,15 @@
 
 namespace App\Providers\Filament;
 
+use App\Models\Concerns\CekPemakaian;
+use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -18,6 +21,7 @@ use Filament\Tables\Table;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
@@ -42,6 +46,9 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Blue,
                 'gray' => Color::Slate,
+                // warna tambahan untuk status dokumen
+                'purple' => Color::Purple,
+                'orange' => Color::Orange,
             ])
             ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
@@ -92,5 +99,18 @@ class AdminPanelProvider extends PanelProvider
             ->defaultDateTimeDisplayFormat('d/m/Y H:i'));
         DatePicker::configureUsing(fn (DatePicker $c) => $c->native(false)->displayFormat('d/m/Y'));
         DateTimePicker::configureUsing(fn (DateTimePicker $c) => $c->native(false)->displayFormat('d/m/Y H:i'));
+
+        // Master data yang sudah dipakai tidak bisa dihapus: tampilkan pesan, bukan error database.
+        DeleteAction::configureUsing(fn (DeleteAction $action) => $action->before(function (DeleteAction $action, Model $record): void {
+            if (in_array(CekPemakaian::class, class_uses_recursive($record), true) && ($tempat = $record->dipakaiDi())) {
+                Notification::make()
+                    ->danger()
+                    ->title('Tidak bisa dihapus')
+                    ->body("Data ini masih dipakai di {$tempat}. Nonaktifkan saja (matikan \"Aktif\") agar tidak muncul lagi di pilihan.")
+                    ->persistent()
+                    ->send();
+                $action->cancel();
+            }
+        }));
     }
 }

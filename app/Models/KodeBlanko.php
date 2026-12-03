@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\CatatRiwayat;
+use App\Models\Concerns\CekPemakaian;
 use App\Support\Teks;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class KodeBlanko extends Model
 {
-    use CatatRiwayat;
+    use CatatRiwayat, CekPemakaian;
 
     protected $table = 'kode_blanko';
 
@@ -52,5 +53,14 @@ class KodeBlanko extends Model
         }
 
         return ['kode' => $m[1], 'keterangan' => $m[2]];
+    }
+
+    protected function pemakaian(): array
+    {
+        return [
+            'permohonan' => fn () => Permohonan::withTrashed()->where(fn ($q) => $q
+                ->where('kode_blanko_id', $this->id)->orWhere('kode_arsip_id', $this->id)),
+            'cetak ulang' => fn () => CetakUlang::query()->where('kode_blanko_id', $this->id),
+        ];
     }
 }
