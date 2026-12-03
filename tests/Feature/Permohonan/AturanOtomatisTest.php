@@ -117,6 +117,52 @@ class AturanOtomatisTest extends TestCase
         $this->assertSame(StatusDokumen::Selesai, $p->status_dokumen);
     }
 
+    public function test_status_turunan_dikosongkan_lagi_saat_syaratnya_dibatalkan(): void
+    {
+        $p = Permohonan::factory()->ok()->create();
+        $p->update(['status_cetak' => StatusCetak::SiapCetak]);
+        $p->update(['status_hc_dicetak' => StatusHcDicetak::SudahTercetak]);
+        $this->assertSame(StatusPnbp::BelumTerbayar, $p->status_pnbp);
+
+        $p->update(['status_hc_dicetak' => StatusHcDicetak::Belum]);
+        $this->assertNull($p->status_pnbp, 'PNBP "Belum Terbayar" hilang saat HC batal tercetak');
+        $this->assertSame(StatusDokumen::LanjutCetak, $p->status_dokumen);
+
+        $p->update(['status_cetak' => StatusCetak::Belum]);
+        $this->assertNull($p->status_hc_dicetak, 'HC "Belum" hilang saat tidak lagi Siap Cetak');
+        $this->assertSame(StatusDokumen::LanjutInput23, $p->status_dokumen);
+
+        $p->update(['status_verifikasi' => StatusVerifikasi::Tolak]);
+        $this->assertNull($p->status_cetak);
+        $this->assertSame(StatusDokumen::Ditolak, $p->status_dokumen);
+
+        $udang = Permohonan::factory()->udang()->create();
+        $udang->update(['status_verifikasi' => StatusVerifikasi::Batal]);
+        $this->assertNull($udang->status_cek_cesium, 'cek Cesium "Belum Dicek" hilang saat tidak OK');
+        $this->assertNull($udang->batas_submit);
+    }
+
+    public function test_status_yang_sudah_diisi_petugas_tidak_ditimpa_aturan_otomatis(): void
+    {
+        $p = Permohonan::factory()->udang()->create();
+        $p->update(['status_cek_cesium' => StatusCesium::Ok]);
+        $p->update(['produk' => 'Udang beku']);
+        $this->assertSame(StatusCesium::Ok, $p->fresh()->status_cek_cesium);
+
+        $p->update(['status_cetak' => StatusCetak::SiapCetak, 'status_hc_dicetak' => StatusHcDicetak::SudahTercetak, 'status_pnbp' => StatusPnbp::SudahTerbayar]);
+        $p->update(['tanggal_ambil_hc' => '2026-12-03']);
+        $this->assertSame(StatusPnbp::SudahTerbayar, $p->fresh()->status_pnbp, 'tidak dikembalikan ke Belum Terbayar');
+        $this->assertSame(StatusDokumen::Selesai, $p->fresh()->status_dokumen);
+    }
+
+    public function test_status_dokumen_tidak_bisa_diisi_manual(): void
+    {
+        $p = Permohonan::factory()->create();
+        $p->forceFill(['status_dokumen' => StatusDokumen::Selesai])->save();
+
+        $this->assertSame(StatusDokumen::ProsesVerifikasi, $p->fresh()->status_dokumen);
+    }
+
     public function test_noref_lengkap_memakai_prefix_pengaturan(): void
     {
         $p = Permohonan::factory()->ok()->create(['nomor_referensi_hc' => '12431', 'tahun_referensi' => 2026]);
