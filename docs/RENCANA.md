@@ -357,7 +357,7 @@ Panel Filament di `/` (login di `/login`, **tanpa halaman registrasi**).
 - Rekap status verifikasi per rentang tanggal verifikasi (OK/TOLAK/BATAL/JANGAN PROSES) + jumlah
   **belum verifikasi** (semua, tidak dibatasi tanggal).
 - Verifikator & PPHC hari ini (dari Jadwal Harian).
-- SMKHP tercetak: belum bayar vs sudah bayar per rentang tanggal ❓ (cetak atau terbit).
+- SMKHP tercetak: belum bayar vs sudah bayar per rentang **tanggal terbit** (keputusan 17).
 - Jumlah per status dokumen (sekaligus ukuran antrian).
 - Grafik permohonan per bulan (berdasarkan periode), 10 negara tujuan teratas, 10 UPI teratas.
 
@@ -439,8 +439,20 @@ Keputusan kecil yang diambil saat implementasi (bisa diubah bila tidak sesuai):
 - Jadwal harian dipakai untuk mengurutkan pilihan: verifikator (Input 1) dan PPHC (Cetak) yang terjadwal hari ini tampil paling atas, bertanda "jadwal hari ini". Tidak membatasi pilihan.
 - Kolom G/H sheet Pengembalian Draft (mis. "Jangan disubmit USFDA dulu", "Bisa submit, telah dikonfirmasi …") masuk ke kolom **keterangan**.
 
-Masih menunggu jawaban (ditanyakan sebelum fase terkait): 9(b) rekap tercetak memakai tanggal
-cetak atau terbit (Fase 4).
+### Keputusan Fase 4 (3 Desember 2026)
+
+| No | Temuan / pertanyaan | Keputusan |
+|---|---|---|
+| 17 | 9(b): blok "SMKHP tercetak belum/sudah bayar" di sheet bulanan menghitung kolom AK | Rekap tercetak memakai **tanggal terbit**. |
+| 18 | Sheet "hitung SMKHP" memakai COUNTIFS kolom J (tgl verifikasi) di sheet bulan itu; "BELUM VERIFIKASI" selalu 0 | Rekap bulanan dihitung menurut **bulan tanggal verifikasi**; belum verifikasi = status kosong (per bulan tanggal permohonan di rekap bulanan; semua yang masih menunggu di dasbor). |
+| 19 | Format ekspor permohonan | Mengikuti **susunan kolom sheet bulanan (Nop26)** A–AY + kolom tambahan, dan mengikuti filter/pencarian yang aktif. |
+| 20 | Siapa yang boleh mengekspor | **Semua yang bisa melihat** tabel itu. |
+
+Keputusan kecil Fase 4:
+- Rekap PNBP hanya berisi SMKHP *Sudah Tercetak*; status PNBP otomatis *Belum Terbayar* begitu tercetak, jadi tidak ada yang kosong.
+- Dasbor: rentang bawaan awal bulan ini s.d. hari ini (diingat per sesi); grafik per bulan menampilkan 12 bulan s.d. bulan "sampai"; widget tidak memuat ulang otomatis (hemat server hosting).
+- Kartu "Selamat datang" bawaan Filament diganti sapaan di bawah judul dasbor (menu akun tetap di kanan atas).
+- File ekspor ditulis ke folder sementara lalu langsung dikirim dan dihapus — tanpa queue/cron.
 
 ### Daftar pertanyaan awal
 

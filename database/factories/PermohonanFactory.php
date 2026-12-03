@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\StatusCetak;
+use App\Enums\StatusHcDicetak;
 use App\Enums\StatusVerifikasi;
 use App\Models\Lhu;
 use App\Models\Negara;
@@ -36,6 +38,18 @@ class PermohonanFactory extends Factory
     public function ok(): static
     {
         return $this->state(['status_verifikasi' => StatusVerifikasi::Ok, 'tanggal_verifikasi' => today()]);
+    }
+
+    /** SMKHP sudah tercetak (PNBP otomatis "Belum Terbayar" kecuali diisi lain). */
+    public function tercetak(string $tanggalTerbit): static
+    {
+        return $this->ok()->state(fn () => [
+            'status_cetak' => StatusCetak::SiapCetak,
+            'status_hc_dicetak' => StatusHcDicetak::SudahTercetak,
+            'tanggal_terbit_smkhp' => $tanggalTerbit,
+            'tanggal_cetak_smkhp' => $tanggalTerbit,
+            'nomor_seri_hc' => fake()->unique()->numerify('#########'),
+        ]);
     }
 
     /** Udang ke USA dengan LHU (cek Cesium otomatis "Belum Dicek"). */

@@ -6,6 +6,7 @@ use App\Enums\StatusSeriUk;
 use App\Filament\Resources\Permohonan\PermohonanResource;
 use App\Filament\Resources\SeriUk\Pages\DaftarSeriUk;
 use App\Models\SeriUk;
+use App\Support\Ekspor\KolomEkspor;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -67,6 +68,22 @@ class SeriUkResource extends Resource
                 ->formatStateUsing(fn ($state, SeriUk $record) => $record->dibuatOleh?->pegawai?->nama ?? $state),
             TextColumn::make('keterangan')->label('Keterangan')->wrap()->placeholder('—'),
         ])));
+    }
+
+    /** Kolom ekspor mengikuti sheet "Penomoran Seri UK". @return list<KolomEkspor> */
+    public static function kolomEkspor(): array
+    {
+        return [
+            KolomEkspor::bulat('NO', fn (SeriUk $s, int $n) => $n),
+            KolomEkspor::teks('NAMA UPI', fn (SeriUk $s) => $s->permohonan?->upi?->nama, lebar: 35),
+            KolomEkspor::teks('NO AJU', fn (SeriUk $s) => $s->permohonan?->nomor_aju, lebar: 10),
+            KolomEkspor::teks('NOREF', fn (SeriUk $s) => $s->permohonan?->noref_lengkap, lebar: 22),
+            KolomEkspor::teks('NO SERI', fn (SeriUk $s) => $s->nomor_seri, lebar: 14),
+            KolomEkspor::teks('STATUS', fn (SeriUk $s) => $s->status, lebar: 14),
+            KolomEkspor::teks('KETERANGAN', fn (SeriUk $s) => $s->keterangan, lebar: 30),
+            KolomEkspor::teks('DIBUAT', fn (SeriUk $s) => $s->created_at, lebar: 16),
+            KolomEkspor::teks('PETUGAS', fn (SeriUk $s) => $s->dibuatOleh?->pegawai?->nama ?? $s->dibuatOleh?->name, lebar: 25),
+        ];
     }
 
     public static function getPages(): array

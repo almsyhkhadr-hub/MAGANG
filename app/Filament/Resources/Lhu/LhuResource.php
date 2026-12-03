@@ -9,6 +9,7 @@ use App\Filament\Resources\Lhu\RelationManagers\PemakaianRelationManager;
 use App\Models\LabLhu;
 use App\Models\Lhu;
 use App\Models\Permohonan;
+use App\Support\Ekspor\KolomEkspor;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -165,6 +166,34 @@ class LhuResource extends Resource
                 EditAction::make()->hiddenLabel()->tooltip('Ubah'),
                 DeleteAction::make()->hiddenLabel()->tooltip('Hapus'),
             ]);
+    }
+
+    /**
+     * Kolom ekspor mengikuti sheet "LHU Cesium-137"; 12 slot aju/kontainer/PO diganti daftar
+     * permohonan yang memakai LHU (dipisah titik koma).
+     *
+     * @return list<KolomEkspor>
+     */
+    public static function kolomEkspor(): array
+    {
+        $pemakai = fn (string $kolom) => fn (Lhu $l) => $l->permohonanTerhitung->pluck($kolom)->filter()->implode('; ') ?: null;
+
+        return [
+            KolomEkspor::bulat('NO.URUT', fn (Lhu $l, int $n) => $n),
+            KolomEkspor::teks('NOMOR LHU', fn (Lhu $l) => $l->nomor_lhu, lebar: 32),
+            KolomEkspor::tanggal('TGL PENGANTAR', fn (Lhu $l) => $l->tanggal_pengantar),
+            KolomEkspor::tanggal('TGL TERBIT LHU', fn (Lhu $l) => $l->tanggal_terbit),
+            KolomEkspor::teks('NAMA UPI', fn (Lhu $l) => $l->upi?->nama, lebar: 35),
+            KolomEkspor::teks('LAB', fn (Lhu $l) => $l->labLhu?->nama, lebar: 10),
+            KolomEkspor::teks('KODE SAMPEL', fn (Lhu $l) => $l->sampel->pluck('kode_sampel')->implode('; '), lebar: 40),
+            KolomEkspor::teks('ASAL BAHAN BAKU', fn (Lhu $l) => $l->asal_bahan_baku, lebar: 12),
+            KolomEkspor::bulat('JUMLAH PO', fn (Lhu $l) => $l->jumlah_po),
+            KolomEkspor::bulat('PEMAKAIAN', fn (Lhu $l) => $l->permohonanTerhitung->count()),
+            KolomEkspor::teks('NO. AJU SMKHP', $pemakai('nomor_aju'), lebar: 30),
+            KolomEkspor::teks('NO. KONTAINER', $pemakai('nomor_kontainer'), lebar: 30),
+            KolomEkspor::teks('NO. PO', $pemakai('nomor_po'), lebar: 30),
+            KolomEkspor::teks('KETERANGAN', fn (Lhu $l) => $l->keterangan, lebar: 30),
+        ];
     }
 
     public static function getRelations(): array

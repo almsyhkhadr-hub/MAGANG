@@ -6,7 +6,9 @@ use App\Enums\Tahap;
 use App\Filament\Resources\Permohonan\PermohonanResource;
 use App\Filament\Resources\Permohonan\Schemas\FormTahap;
 use App\Filament\Resources\Permohonan\Tables\TabelPermohonan;
+use App\Filament\Support\AksiEkspor;
 use App\Models\Permohonan;
+use App\Support\Ekspor\EksporPermohonan;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -50,6 +52,13 @@ abstract class HalamanAntrian extends Page implements HasTable
     public function getTitle(): string
     {
         return 'Antrian '.static::tahap()->label();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            AksiEkspor::make($this->getTitle(), EksporPermohonan::kolom(...), EksporPermohonan::relasi()),
+        ];
     }
 
     public static function canAccess(): bool

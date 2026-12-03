@@ -7,6 +7,7 @@ use App\Filament\Resources\Permohonan\PermohonanResource;
 use App\Filament\Support\PilihPermohonan;
 use App\Models\PengembalianDraft;
 use App\Models\Permohonan;
+use App\Support\Ekspor\KolomEkspor;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -116,6 +117,22 @@ class PengembalianDraftResource extends Resource
                 EditAction::make()->hiddenLabel()->tooltip('Ubah'),
                 DeleteAction::make()->hiddenLabel()->tooltip('Hapus'),
             ]);
+    }
+
+    /** Kolom ekspor mengikuti sheet "Pengembalian Draft". @return list<KolomEkspor> */
+    public static function kolomEkspor(): array
+    {
+        return [
+            KolomEkspor::bulat('NO.', fn (PengembalianDraft $d, int $n) => $n),
+            KolomEkspor::teks('NAMA UPI', fn (PengembalianDraft $d) => $d->permohonan?->upi?->nama, lebar: 35),
+            KolomEkspor::tanggal('TANGGAL PENGEMBALIAN DRAFT', fn (PengembalianDraft $d) => $d->tanggal_pengembalian),
+            KolomEkspor::teks('NO. AJU', fn (PengembalianDraft $d) => $d->permohonan?->nomor_aju, lebar: 10),
+            KolomEkspor::teks('TAHUN AJU', fn (PengembalianDraft $d) => $d->permohonan?->tahun_aju, lebar: 10),
+            KolomEkspor::teks('NO. SERI BLANKO SMKHP', fn (PengembalianDraft $d) => $d->nomor_seri_blanko, lebar: 14),
+            KolomEkspor::teks('PERUBAHAN DATA', fn (PengembalianDraft $d) => $d->perubahan_data, lebar: 40),
+            KolomEkspor::teks('KETERANGAN', fn (PengembalianDraft $d) => $d->keterangan, lebar: 40),
+            KolomEkspor::teks('PETUGAS', fn (PengembalianDraft $d) => $d->dibuatOleh?->pegawai?->nama ?? $d->dibuatOleh?->name, lebar: 25),
+        ];
     }
 
     public static function getPages(): array

@@ -3,8 +3,10 @@
 namespace App\Filament\Pages\Modul;
 
 use App\Filament\Resources\Lhu\LhuResource;
+use App\Filament\Support\AksiEkspor;
 use App\Models\Lhu;
 use App\Models\Permohonan;
+use App\Support\Ekspor\KolomEkspor;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
@@ -39,6 +41,30 @@ class RekapPemakaianLhu extends Page implements HasTable
     protected static ?string $title = 'Pemakaian LHU per Bulan';
 
     protected static ?string $slug = 'lhu-pemakaian';
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            AksiEkspor::make('Pemakaian LHU per Bulan', fn (): array => $this->kolomEkspor(), ['labLhu', 'upi']),
+        ];
+    }
+
+    /** @return list<KolomEkspor> */
+    private function kolomEkspor(): array
+    {
+        $tahun = (string) $this->tahunTerpilih();
+        $bulan = collect(range(1, 12))->map(fn (int $b) => KolomEkspor::bulat(
+            strtoupper(Carbon::create(2000, $b, 1)->translatedFormat('F')), fn (Lhu $l) => $l->{"bulan_{$b}"}, "Jumlah pemakaian {$tahun}"))->all();
+
+        return [
+            KolomEkspor::teks('NOMOR LHU', fn (Lhu $l) => $l->nomor_lhu, lebar: 32),
+            KolomEkspor::teks('LAB', fn (Lhu $l) => $l->labLhu?->nama, lebar: 10),
+            KolomEkspor::teks('NAMA UPI', fn (Lhu $l) => $l->upi?->nama, lebar: 35),
+            ...$bulan,
+            KolomEkspor::bulat('TOTAL', fn (Lhu $l) => $l->total_tahun, "Jumlah pemakaian {$tahun}"),
+            KolomEkspor::bulat('JUMLAH PO', fn (Lhu $l) => $l->jumlah_po),
+        ];
+    }
 
     public function content(Schema $schema): Schema
     {
