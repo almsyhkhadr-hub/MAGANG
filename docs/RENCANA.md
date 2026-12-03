@@ -3,8 +3,8 @@
 Aplikasi web pengganti spreadsheet **SI-MBULAN** (Sistem Informasi Monitoring Bulanan) untuk monitoring
 permohonan SMKHP / Health Certificate (HC) di BBPPMHKP Surabaya I.
 
-> Status dokumen: **draf Fase 0 — menunggu persetujuan.** Bagian yang masih perlu jawaban ditandai ❓
-> dan dikumpulkan di [§12 Pertanyaan terbuka](#12-pertanyaan-terbuka).
+> Status dokumen: **disetujui 3 Desember 2026** (lihat keputusan di [§12](#12-pertanyaan-terbuka)).
+> Bagian bertanda ❓ yang belum dijawab dicatat di §12 dan ditanyakan sebelum fase terkait.
 >
 > Dokumen ini sengaja **tidak memuat data pribadi** (nama pegawai, NIP, nama UPI). Angka di bawah
 > hanya hitungan hasil analisis.
@@ -398,6 +398,26 @@ Tombol ekspor di setiap tabel mengikuti filter yang sedang aktif; file `.xlsx` d
 ---
 
 ## 12. Pertanyaan terbuka
+
+### Keputusan (disetujui 3 Desember 2026: "setuju semua usulan")
+
+| No | Keputusan |
+|---|---|
+| 1 | Peran ditambah **Pengelola LHU**. Pengembalian Draft diisi **Front & Input 3**; Seri UK diisi **Input 3**; Jadwal Harian diisi **Admin**. Verifikator melihat antrian yang **ditunjuk ke dia** + tab "semua belum verifikasi". |
+| 3 | "04" pada Seri UK = **kode UPT**, disimpan sebagai pengaturan `kode_seri_uk`. |
+| 4 | Nomor aju **unik per tahun** (tahun dari tanggal permohonan). |
+| 5 | Nomor PO **ditolak jika dobel**, kecuali permohonan lama berstatus BATAL/TOLAK/JANGAN PROSES. |
+| 6 | Import master: NIP/golongan/pangkat/jabatan **hanya diisi jika tidak bentrok**; yang bentrok dikosongkan dan dilaporkan, dilengkapi Admin di web. |
+| 8 | LHU **wajib dipilih dari register**; ada kolom **nomor kontainer**; pemakaian LHU **tidak menghitung** permohonan BATAL/TOLAK/JANGAN PROSES. |
+| 2 | **Tidak ada dokumen cetak khusus** — semua laporan lewat ekspor Excel. |
+| 7 | Master pelabuhan **diimpor dari sheet bulanan** oleh `simbulan:import-master` (satu entri per kode UN/LOCODE). |
+| 9(a) | Udang USA: **Siap Cetak diblokir** sampai cek Cesium-137 berstatus OK. |
+
+Masih menunggu jawaban (ditanyakan sebelum fase terkait): 8(d) arti kolom H/I sheet LHU (Fase 3),
+detail no. 3 — reset nomor urut Seri UK & nasib nomor draft yang batal (Fase 3), 9(b) rekap
+tercetak memakai tanggal cetak atau terbit (Fase 4).
+
+### Daftar pertanyaan awal
 
 **Diminta di brief**
 1. **Peran** — sudah sesuai? Usulan saya: tambah peran **Pengelola LHU** (hanya peran ini + Admin yang
