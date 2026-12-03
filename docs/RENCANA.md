@@ -216,11 +216,11 @@ dicatat di `activity_log`.
 |---|---|---|
 | `permohonan_petugas_scanning` | `permohonan_id`, `pegawai_id` | pivot (banyak-ke-banyak) |
 | `cetak_ulang` | `permohonan_id`, `kode_blanko_id`, `nomor_seri_hc` (unik, juga tidak boleh sama dengan seri utama), `tanggal_ambil_blanko`, keterangan, `dibuat_oleh` | bisa berkali-kali per permohonan |
-| `lhu` | `nomor_lhu` (unik, **nullable** — sampel bisa dicatat sebelum LHU terbit), `lab_lhu_id`, `upi_id`, `tanggal_pengantar`, `tanggal_terbit`, keterangan, `dibuat_oleh` | hanya peran tertentu yang boleh menambah |
+| `lhu` | `nomor_lhu` (unik, **nullable** — sampel bisa dicatat sebelum LHU terbit), `lab_lhu_id`, `upi_id`, `asal_bahan_baku` (kolom H), `jumlah_po` (kolom I, kuota), `tanggal_pengantar`, `tanggal_terbit`, keterangan, `dibuat_oleh` | hanya Pengelola LHU & Admin yang boleh menambah |
 | `lhu_sampel` | `lhu_id`, `kode_sampel` | 1 LHU bisa beberapa kode sampel |
-| `pengembalian_draft` | `permohonan_id`, `tanggal_pengembalian`, `nomor_seri_blanko` (default dari permohonan), `perubahan_data`, `dibuat_oleh` | UPI & no aju diambil dari permohonan, tidak diketik ulang |
-| `seri_uk` | `permohonan_id` (unik), `tahun`, `nomor_urut` — unik (`tahun`, `nomor_urut`), `nomor_seri` (`UK26040001`, unik), status (`draft`/`final`), `dibuat_oleh` | nomor dibuat otomatis dalam transaksi + *row lock* agar tidak dobel; hanya untuk negara United Kingdom (GB) |
-| `jadwal_harian` | `tanggal`, `jenis` (`verifikator`/`pphc`), `urutan` (1–10 / 1–5), `pegawai_id` | unik (`tanggal`, `jenis`, `urutan`) |
+| `pengembalian_draft` | `permohonan_id`, `tanggal_pengembalian`, `nomor_seri_blanko` (default dari permohonan; boleh "Traces"), `perubahan_data`, `keterangan` (kolom G/H Excel), `dibuat_oleh` | UPI & no aju diambil dari permohonan, tidak diketik ulang |
+| `seri_uk` | `permohonan_id` (boleh lebih dari satu baris karena nomor batal tetap disimpan; maksimal satu yang draft/final), `tahun`, `nomor_urut` — unik (`tahun`, `nomor_urut`), `nomor_seri` (`UK26040001`, unik), status (`draft`/`final`/`batal`), `keterangan` (alasan batal), `dibuat_oleh` | nomor dibuat otomatis dalam transaksi + *row lock* agar tidak dobel; hanya untuk negara United Kingdom (GB) |
+| `jadwal_harian` | `tanggal`, `jenis` (`verifikator`/`pphc`), `urutan` (1–10 / 1–5), `pegawai_id` | unik (`tanggal`, `jenis`, `urutan`) dan (`tanggal`, `jenis`, `pegawai_id`) |
 | `activity_log` | (spatie) | riwayat perubahan |
 | `sessions`, `cache`, `jobs`, `failed_jobs` | (bawaan Laravel) | driver database |
 
@@ -423,9 +423,24 @@ Tombol ekspor di setiap tabel mengikuti filter yang sedang aktif; file `.xlsx` d
 | 11 | Sejak Oktober 649 permohonan *Siap Cetak* (554 sudah tercetak) dengan Input 2 masih kosong (September hanya 7) | Siap Cetak **tidak diblokir** oleh Input 2; permohonan tetap ada di antrian Input 2 sampai lengkap. (Menggantikan aturan di §8.) |
 | 12 | Penyerahan HC & arsip dikerjakan terlepas dari PNBP; PNBP tidak pernah diubah menjadi *Sudah Terbayar* | Setelah *Selesai*, hanya **data inti (Input 1 s.d. PNBP)** yang dikunci untuk Admin. Penyerahan HC dan Arsip tetap bisa diisi/diperbaiki perannya. |
 
-Masih menunggu jawaban (ditanyakan sebelum fase terkait): 8(d) arti kolom H/I sheet LHU (Fase 3),
-detail no. 3 — reset nomor urut Seri UK & nasib nomor draft yang batal (Fase 3), 9(b) rekap
-tercetak memakai tanggal cetak atau terbit (Fase 4).
+### Keputusan Fase 3 (3 Desember 2026)
+
+| No | Temuan di Excel | Keputusan |
+|---|---|---|
+| 13 | Sheet LHU kolom H (tanpa judul) berisi BWI 30×, TRK 19×, Tarakan, NWI — sejak September 2026 | Kolom **asal bahan baku** (teks bebas, boleh kosong) di register LHU. |
+| 14 | Kolom I "Jumlah PO" berisi angka 1–9, umumnya sama dengan jumlah slot pemakaian yang terisi | Disimpan sebagai **kuota**; daftar LHU menandai merah bila pemakaian melebihi, form verifikasi memberi peringatan, **tetap bisa disimpan**. |
+| 15 | Nomor seri UK `UK26040001` memuat 2 digit tahun | Nomor urut **mulai 0001 tiap tahun** (tahun = tanggal nomor diambil). |
+| 16 | Seri UK berstatus draft/final | Nomor draft yang dibatalkan **hangus**: tetap tercatat berstatus *batal* (dengan alasan), tidak dipakai ulang; permohonan boleh mengambil nomor baru. |
+
+Keputusan kecil yang diambil saat implementasi (bisa diubah bila tidak sesuai):
+- Seri UK hanya bisa diambil bila tujuan United Kingdom **dan** status verifikasi OK; nomor *final* tidak bisa dibatalkan.
+- LHU: tanggal pengantar wajib; nomor LHU wajib bila tanggal terbit diisi; tanggal terbit ≥ tanggal pengantar.
+- Pilihan LHU di form verifikasi bisa dicari dari nomor LHU, nama UPI, atau kode sampel; LHU milik UPI yang sama tampil paling atas.
+- Jadwal harian dipakai untuk mengurutkan pilihan: verifikator (Input 1) dan PPHC (Cetak) yang terjadwal hari ini tampil paling atas, bertanda "jadwal hari ini". Tidak membatasi pilihan.
+- Kolom G/H sheet Pengembalian Draft (mis. "Jangan disubmit USFDA dulu", "Bisa submit, telah dikonfirmasi …") masuk ke kolom **keterangan**.
+
+Masih menunggu jawaban (ditanyakan sebelum fase terkait): 9(b) rekap tercetak memakai tanggal
+cetak atau terbit (Fase 4).
 
 ### Daftar pertanyaan awal
 

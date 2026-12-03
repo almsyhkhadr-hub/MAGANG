@@ -6,6 +6,8 @@ use App\Filament\Resources\Permohonan\Pages\BuatPermohonan;
 use App\Filament\Resources\Permohonan\Pages\DaftarPermohonan;
 use App\Filament\Resources\Permohonan\Pages\LihatPermohonan;
 use App\Filament\Resources\Permohonan\RelationManagers\CetakUlangRelationManager;
+use App\Filament\Resources\Permohonan\RelationManagers\PengembalianDraftRelationManager;
+use App\Filament\Resources\Permohonan\RelationManagers\SeriUkRelationManager;
 use App\Filament\Resources\Permohonan\Schemas\DetailPermohonan;
 use App\Filament\Resources\Permohonan\Schemas\FormTahap;
 use App\Filament\Resources\Permohonan\Tables\TabelPermohonan;
@@ -81,6 +83,8 @@ class PermohonanResource extends Resource
     {
         return [
             CetakUlangRelationManager::class,
+            PengembalianDraftRelationManager::class,
+            SeriUkRelationManager::class,
         ];
     }
 

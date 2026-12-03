@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Permohonan\Schemas;
 
+use App\Enums\JenisJadwal;
 use App\Enums\StatusCesium;
 use App\Enums\StatusCetak;
 use App\Enums\StatusHcDicetak;
@@ -9,6 +10,7 @@ use App\Enums\StatusPnbp;
 use App\Enums\StatusVerifikasi;
 use App\Enums\Tahap;
 use App\Filament\Resources\MasterData\Pelabuhan\PelabuhanResource;
+use App\Models\JadwalHarian;
 use App\Models\Lhu;
 use App\Models\Pegawai;
 use App\Models\Pelabuhan;
@@ -164,7 +166,9 @@ class FormTahap
                     ->searchable()->preload()->required(),
                 DatePicker::make('tanggal_keberangkatan')->label('Tanggal keberangkatan')->required(),
                 Select::make('verifikator_id')->label('Verifikator yang ditunjuk')
-                    ->relationship('verifikator', 'nama', fn (Builder $query, ?Permohonan $record) => self::aktifAtau($query->where('is_verifikator', true), $record?->verifikator_id))
+                    ->relationship('verifikator', 'nama', fn (Builder $query, ?Permohonan $record) => self::urutJadwal(
+                        self::aktifAtau($query->where('is_verifikator', true), $record?->verifikator_id), JenisJadwal::Verifikator))
+                    ->getOptionLabelFromRecordUsing(self::labelJadwal(JenisJadwal::Verifikator))
                     ->searchable()->preload()->required(),
                 Select::make('periode')->label('Periode laporan')
                     ->options(fn (?Permohonan $record): array => self::opsiPeriode($record?->periode))
@@ -188,12 +192,22 @@ class FormTahap
                 ->columns(['md' => 2])
                 ->schema([
                     Select::make('lhu_id')->label('Nomor LHU/Suket Cesium')
-                        ->helperText('Dipilih dari register LHU Cesium-137; lembaga penerbit ikut dari LHU.')
-                        ->searchable()
-                        ->getSearchResultsUsing(fn (string $search): array => Lhu::query()->with('labLhu')
-                            ->whereNotNull('nomor_lhu')->where('nomor_lhu', 'like', "%{$search}%")
-                            ->latest('id')->limit(50)->get()->mapWithKeys(fn (Lhu $l) => [$l->id => $l->label])->all())
-                        ->getOptionLabelUsing(fn ($value): ?string => Lhu::query()->with('labLhu')->find($value)?->label),
+                        ->helperText('Cari nomor LHU, nama UPI, atau kode sampel. LHU milik UPI ini tampil paling atas.')
+                        ->searchable()->live()
+                        ->getSearchResultsUsing(fn (string $search, ?Permohonan $record): array => Lhu::query()
+                            ->with(['labLhu', 'upi'])->denganPemakaian()
+                            ->whereNotNull('nomor_lhu')
+                            ->where(fn (Builder $q) => $q->where('nomor_lhu', 'like', "%{$search}%")
+                                ->orWhereHas('upi', fn (Builder $u) => $u->where('nama', 'like', "%{$search}%"))
+                                ->orWhereHas('sampel', fn (Builder $s) => $s->where('kode_sampel', 'like', "%{$search}%")))
+                            ->when($record?->upi_id, fn (Builder $q, $upi) => $q->orderByRaw('upi_id = ? DESC', [$upi]))
+                            ->latest('id')->limit(50)->get()
+                            ->mapWithKeys(fn (Lhu $l) => [$l->id => self::labelLhu($l)])->all())
+                        ->getOptionLabelUsing(fn ($value): ?string => ($l = Lhu::query()->with(['labLhu', 'upi'])->find($value)) ? self::labelLhu($l) : null)
+                        // Keputusan 14: kuota "Jumlah PO" hanya peringatan, tidak memblokir.
+                        ->hint(fn (Get $get, ?Permohonan $record): ?string => self::peringatanKuota($get('lhu_id'), $record))
+                        ->hintColor('warning')
+                        ->hintIcon(fn (Get $get, ?Permohonan $record) => self::peringatanKuota($get('lhu_id'), $record) ? Heroicon::ExclamationTriangle : null),
                     TextInput::make('nomor_po')->label('Nomor PO')->maxLength(60)
                         ->rules([fn (?Permohonan $record): Closure => function (string $attribute, $value, Closure $fail) use ($record): void {
                             if ($pesan = AturanTahap::cekNomorPo($value, $record?->getKey())) {
@@ -320,7 +334,9 @@ class FormTahap
                 DatePicker::make('tanggal_terbit_smkhp')->label('Tanggal terbit SMKHP')->required($sudahTercetak),
                 DatePicker::make('tanggal_cetak_smkhp')->label('Tanggal cetak SMKHP'),
                 Select::make('pphc_id')->label('Nama PPHC')
-                    ->relationship('pphc', 'nama', fn (Builder $query, ?Permohonan $record) => self::aktifAtau($query->where('is_pphc', true), $record?->pphc_id))
+                    ->relationship('pphc', 'nama', fn (Builder $query, ?Permohonan $record) => self::urutJadwal(
+                        self::aktifAtau($query->where('is_pphc', true), $record?->pphc_id), JenisJadwal::Pphc))
+                    ->getOptionLabelFromRecordUsing(self::labelJadwal(JenisJadwal::Pphc))
                     ->searchable()->preload()->required($sudahTercetak),
                 Select::make('status_hc_dicetak')->label('Status HC dicetak')
                     ->options(StatusHcDicetak::class)->required()->live()
@@ -376,6 +392,52 @@ class FormTahap
     // ------------------------------------------------------------------ bantuan
 
     /** Master yang nonaktif tidak muncul di pilihan, kecuali yang sudah terpilih di permohonan ini. */
+    /** "B-12/LHU/2026 (BUSPM) · PT. Contoh · 3 / 5 PO". */
+    private static function labelLhu(Lhu $lhu): string
+    {
+        return $lhu->label.' · '.$lhu->upi?->nama.' · '.$lhu->ringkasanPemakaian();
+    }
+
+    private static function peringatanKuota(mixed $lhuId, ?Permohonan $record): ?string
+    {
+        $lhu = filled($lhuId) ? Lhu::query()->denganPemakaian()->find($lhuId) : null;
+        if (! $lhu) {
+            return null;
+        }
+
+        // Bila permohonan ini sudah terhitung memakai LHU yang sama, jangan dihitung dua kali.
+        $sudahTerhitung = $record && (int) $record->lhu_id === $lhu->id
+            && ! in_array($record->status_verifikasi, StatusVerifikasi::berhenti(), true);
+        $tambahan = $sudahTerhitung ? 0 : 1;
+
+        return $lhu->lewatKuota($tambahan)
+            ? 'Melebihi jumlah PO: pemakaian menjadi '.($lhu->jumlahPemakaian() + $tambahan)." dari {$lhu->jumlah_po}. Tetap bisa disimpan."
+            : null;
+    }
+
+    /** Pegawai yang terjadwal hari ini ditaruh paling atas (sisanya urut nama). */
+    private static function urutJadwal(Builder $query, JenisJadwal $jenis): Builder
+    {
+        $ids = JadwalHarian::hariIni($jenis);
+        if ($ids !== []) {
+            $query->orderByRaw('CASE WHEN pegawai.id IN ('.implode(',', $ids).') THEN 0 ELSE 1 END');
+        }
+
+        return $query->orderBy('pegawai.nama');
+    }
+
+    /** Label pilihan pegawai, ditandai bila terjadwal hari ini. Jadwal dibaca sekali per form. */
+    private static function labelJadwal(JenisJadwal $jenis): Closure
+    {
+        $ids = null;
+
+        return function (Pegawai $pegawai) use (&$ids, $jenis): string {
+            $ids ??= JadwalHarian::hariIni($jenis);
+
+            return $pegawai->nama.(in_array($pegawai->id, $ids, true) ? ' · jadwal hari ini' : '');
+        };
+    }
+
     private static function aktifAtau(Builder $query, ?int $idTerpilih): Builder
     {
         $tabel = $query->getModel()->getTable();

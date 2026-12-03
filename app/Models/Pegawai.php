@@ -83,6 +83,7 @@ class Pegawai extends Model
                 ->where('verifikator_id', $this->id)->orWhere('pphc_id', $this->id)->orWhere('penandatangan_coa_id', $this->id)),
             'petugas scanning' => fn () => Permohonan::withTrashed()->whereHas('petugasScanning', fn ($q) => $q->whereKey($this->id)),
             'akun pengguna' => fn () => $this->user(),
+            'jadwal harian' => fn () => JadwalHarian::query()->where('pegawai_id', $this->id),
         ];
     }
 }

@@ -7,6 +7,7 @@ use App\Enums\StatusCetak;
 use App\Enums\StatusDokumen;
 use App\Enums\StatusHcDicetak;
 use App\Enums\StatusPnbp;
+use App\Enums\StatusSeriUk;
 use App\Enums\StatusVerifikasi;
 use App\Enums\Tahap;
 use App\Models\Concerns\CatatRiwayat;
@@ -311,6 +312,38 @@ class Permohonan extends Model
     public function cetakUlang(): HasMany
     {
         return $this->hasMany(CetakUlang::class);
+    }
+
+    public function pengembalianDraft(): HasMany
+    {
+        return $this->hasMany(PengembalianDraft::class);
+    }
+
+    public function seriUk(): HasMany
+    {
+        return $this->hasMany(SeriUk::class);
+    }
+
+    /** Nomor seri UK yang masih berlaku (draft/final); yang batal diabaikan. */
+    public function seriUkAktif(): ?SeriUk
+    {
+        return $this->seriUk()->where('status', '!=', StatusSeriUk::Batal)->first();
+    }
+
+    /** Seri UK hanya untuk tujuan United Kingdom. */
+    public function keInggris(): bool
+    {
+        return $this->negara?->kode_iso2 === 'GB';
+    }
+
+    /**
+     * Permohonan yang dihitung sebagai pemakaian LHU (keputusan 8c):
+     * yang ditolak/batal/jangan proses tidak dihitung; yang belum diverifikasi tetap dihitung.
+     */
+    public function scopeTerhitungPemakaianLhu(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('status_verifikasi')
+            ->orWhereNotIn('status_verifikasi', array_map(fn (StatusVerifikasi $s) => $s->value, StatusVerifikasi::berhenti())));
     }
 
     public function input1Oleh(): BelongsTo
